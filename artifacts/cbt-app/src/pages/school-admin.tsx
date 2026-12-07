@@ -21,7 +21,7 @@ import { useListTeachers, useCreateTeacher, useDeleteTeacher, useListStudents, u
 import { Card, Button, Modal, Input, Label, Badge, Select, PasswordInput } from "@/components/ui-elements";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { getListTeachersQueryKey, getListStudentsQueryKey } from "@workspace/api-client-react";
-import { Trash2, UserPlus, RotateCw, ChevronRight, BookOpen, Plus, Upload, School, Printer, TableIcon, Power, PowerOff, ArrowRightLeft, GraduationCap, Briefcase, Medal, Users, KeyRound, Smartphone, Tablet, Monitor, Download } from "lucide-react";
+import { Trash2, UserPlus, RotateCw, ChevronRight, BookOpen, Plus, Upload, School, Printer, TableIcon, Power, PowerOff, ArrowRightLeft, GraduationCap, Briefcase, Medal, Users, KeyRound, Smartphone, Tablet, Monitor, Download, CalendarDays } from "lucide-react";
 import { TeacherDetailModal } from "@/components/teacher-detail-modal";
 import { StudentDetailModal } from "@/components/student-detail-modal";
 import { ResultDetailModal } from "@/components/result-detail-modal";
@@ -116,6 +116,8 @@ export default function SchoolAdminDashboard() {
   const [academicSession, setAcademicSession] = useState("2025/2026");
   const [nextTermBeginsDate, setNextTermBeginsDate] = useState("");
   const [isSavingNextTermDate, setIsSavingNextTermDate] = useState(false);
+  const [resumptionModalOpen, setResumptionModalOpen] = useState(false);
+  const [nextTermSaveSuccess, setNextTermSaveSuccess] = useState(false);
 
   // Subject merge state
   const [mergeSubject, setMergeSubject] = useState<{ id: number; name: string; level: string } | null>(null);
@@ -404,16 +406,21 @@ export default function SchoolAdminDashboard() {
   };
 
   // Save next term begins date
-  const handleSaveNextTermDate = async () => {
+  const handleSaveNextTermDate = async (dateOverride?: string) => {
     setIsSavingNextTermDate(true);
+    setNextTermSaveSuccess(false);
+    const valueToSave = dateOverride !== undefined ? dateOverride : nextTermBeginsDate;
     try {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/schools/${schoolCode}/next-term-begins`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ nextTermBegins: nextTermBeginsDate || null }),
+        body: JSON.stringify({ nextTermBegins: valueToSave || null }),
       });
       if (!res.ok) throw new Error();
+      if (dateOverride !== undefined) setNextTermBeginsDate(dateOverride);
+      setNextTermSaveSuccess(true);
+      setTimeout(() => { setResumptionModalOpen(false); setNextTermSaveSuccess(false); }, 1200);
     } catch {
       alert("Failed to save next term date");
     } finally {
@@ -954,6 +961,12 @@ export default function SchoolAdminDashboard() {
           </Button>
           <Button variant="outline" size="sm" onClick={openGradingModal}>Grading</Button>
           <Button variant="outline" size="sm" onClick={openPasscodeModal}>Passcode</Button>
+          <Button variant="outline" size="sm" onClick={() => { setNextTermSaveSuccess(false); setResumptionModalOpen(true); }}>
+            <CalendarDays className="w-3 h-3 mr-1" />
+            {nextTermBeginsDate
+              ? new Date(nextTermBeginsDate + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+              : "Resumption"}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setSessionModalOpen(true)}>New Session</Button>
         </div>
       </div>
@@ -2476,7 +2489,7 @@ export default function SchoolAdminDashboard() {
                 onChange={e => setNextTermBeginsDate(e.target.value)}
                 className="flex-1"
               />
-              <Button onClick={handleSaveNextTermDate} isLoading={isSavingNextTermDate} variant="outline" className="shrink-0">
+              <Button onClick={() => handleSaveNextTermDate()} isLoading={isSavingNextTermDate} variant="outline" className="shrink-0">
                 Save Date
               </Button>
             </div>
@@ -2540,6 +2553,39 @@ export default function SchoolAdminDashboard() {
               </div>
             </div>
           )}
+        </div>
+      </Modal>
+
+      {/* Resumption Date Modal */}
+      <Modal isOpen={resumptionModalOpen} onClose={() => setResumptionModalOpen(false)} title="Next Term Resumption Date">
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">This date appears on all student report cards. Update or clear it at any time.</p>
+          <div className="space-y-2">
+            <Label>Resumption Date</Label>
+            <Input
+              type="date"
+              value={nextTermBeginsDate}
+              onChange={e => { setNextTermBeginsDate(e.target.value); setNextTermSaveSuccess(false); }}
+            />
+            {nextTermBeginsDate && (
+              <p className="text-xs text-muted-foreground">
+                {new Date(nextTermBeginsDate + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+              </p>
+            )}
+          </div>
+          {nextTermSaveSuccess && (
+            <div className="bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800 rounded-lg p-3 text-sm font-medium">
+              Resumption date saved successfully.
+            </div>
+          )}
+          <div className="flex gap-3 pt-2">
+            <Button variant="ghost" onClick={() => handleSaveNextTermDate("")} isLoading={isSavingNextTermDate} disabled={!nextTermBeginsDate || isSavingNextTermDate} className="flex-1">
+              Clear Date
+            </Button>
+            <Button onClick={() => handleSaveNextTermDate()} isLoading={isSavingNextTermDate} disabled={!nextTermBeginsDate || isSavingNextTermDate} className="flex-1">
+              Save Date
+            </Button>
+          </div>
         </div>
       </Modal>
 
