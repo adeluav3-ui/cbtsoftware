@@ -293,6 +293,7 @@ export default function MyResults() {
               <td class="c b">${overallAvg.toFixed(1)}%</td>
               <td class="c b" style="color:${gc(overallGrade)}">${overallGrade}</td>
             </tr>
+            ${schoolInfo.currentTerm === 'Third Term' ? `
             <tr>
               <td colspan="6" style="padding:0.38em 0.47em">
                 <span style="font-size:0.86em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#6b7280">Promotion Status: </span>
@@ -301,6 +302,7 @@ export default function MyResults() {
                 </span>
               </td>
             </tr>
+            ` : ''}
           </tfoot>
         </table>
 
@@ -443,14 +445,16 @@ export default function MyResults() {
                                             <td className="px-2 py-2 text-center font-bold">{overallAvg.toFixed(1)}%</td>
                                             <td className="px-2 py-2 text-center font-bold" style={gradeStyle(overallGrade)}>{overallGrade}</td>
                                         </tr>
-                                        <tr>
-                                            <td colSpan={6} className="px-2 py-2">
-                                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Promotion Status: </span>
-                                                <span className={`text-xs font-bold px-2 py-0.5 rounded ${overallAvg >= 50 ? 'bg-secondary/15 text-secondary' : 'bg-destructive/15 text-destructive'}`}>
-                                                    {overallAvg >= 50 ? 'PROMOTED' : 'REPEAT'}
-                                                </span>
-                                            </td>
-                                        </tr>
+                                        {schoolInfo.currentTerm === "Third Term" && (
+                                            <tr>
+                                                <td colSpan={6} className="px-2 py-2">
+                                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Promotion Status: </span>
+                                                    <span className={`text-xs font-bold px-2 py-0.5 rounded ${overallAvg >= 50 ? 'bg-secondary/15 text-secondary' : 'bg-destructive/15 text-destructive'}`}>
+                                                        {overallAvg >= 50 ? 'PROMOTED' : 'REPEAT'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        )}
                                     </tfoot>
                                 )}
                             </table>
